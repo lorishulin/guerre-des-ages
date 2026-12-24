@@ -227,6 +227,15 @@ body{background:var(--navy);font-family:system-ui,-apple-system,"Segoe UI",Arial
 .upCard button,.slotRow button{background:#ffd34d;color:#3d2110;border:0;border-radius:9px;padding:7px 9px;font-weight:900;cursor:pointer}.upCard button:disabled,.slotRow button:disabled{opacity:.45}
 .slotRow{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}.slotBox{background:#263238;border:2px dashed #d7b26a;border-radius:12px;padding:8px;min-width:150px;text-align:center}
 @media(max-width:760px){.upGrid{grid-template-columns:repeat(2,1fr)}}
+/* Captures 24/12 16h48 : barre haute compacte type Age of War, icônes SVG */
+#evoControls{min-height:66px;padding:4px;gap:4px}
+#evoControls button .btnIcon{height:34px;flex-basis:34px;width:min(52px,100%)}
+#evoControls button .svgIcon{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#fff3d6,#b08968);color:#3d2110}
+#evoControls button .svgIcon svg{width:40px;height:32px}
+#evoHud{min-height:30px;padding:3px 6px;gap:5px;font-size:11px}
+#evoHud .pill{padding:2px 8px;font-size:11px}
+#evoHud button{padding:3px 9px;font-size:11px}
+@media(orientation:landscape) and (max-height:560px){#evoControls{min-height:60px}#evoControls button .btnIcon{height:30px;flex-basis:30px}#evoControls button .btnLabel{font-size:9px}#evoControls button small{font-size:8px}}
 </style></head><body>
 <div id="wrap">
 <div id="hud"><button id="tdMenu" type="button">Menu</button><span class="pill">Base <span id="lives">20</span></span><span class="pill">Pièces <span id="coins">260</span></span><span class="pill">Niveau <span id="level">1</span> · Vague <span id="wave">0</span>/8</span><span style="flex:1"></span><button id="freeze" title="Gel">Gel</button><button id="meteor" title="Météore">Météore</button><button id="repair" title="Réparer">Réparer</button><button id="sound" title="Son">Son</button><button id="pause" aria-label="Pause">Pause</button><button id="speed">×1</button><button id="start">VAGUE</button></div>
@@ -845,7 +854,7 @@ function evoStep(st,dt){
   }else{
    let nx=u.x+u.dir*u.speed*dt;
    // Petit espacement pour éviter un tas illisible.
-   for(const o of st.units)if(o!==u&&o.who===u.who&&o.hp>0){const ahead=(o.x-nx)*u.dir;if(ahead>.25&&ahead<1.15)nx=u.x;}
+   const gap=u.role===2?4.4:u.role===1?2.6:3.2;for(const o of st.units)if(o.id<u.id&&o.who===u.who&&o.hp>0){const ahead=(o.x-nx)*u.dir;if(ahead>-2&&ahead<gap)nx=Math.min(nx*u.dir,(o.x-u.dir*gap)*u.dir)*u.dir;}
    u.x=Math.max(9,Math.min(91,nx));
   }
  }
@@ -891,6 +900,19 @@ function evoStopToMenu(){
  try{adClear();}catch(e){}
  multiMode=false;if(multiPollTimer)clearInterval(multiPollTimer);multiPollTimer=null;evoRunning=false;$('evo').classList.remove('on');showMenu('GUERRE DES ÂGES');saveInfo();
 }
+function evoSvgIcon(kind,eraI){
+ const c=['#5d4037','#b71c1c','#ef6c00','#c0392b','#37474f','#263238','#5e35b1'][eraI];
+ const paths={
+ turret:'<path d="M8 28h24l-3-7H11z" fill="#6d4c41"/><path d="M14 21l10-13 3 2-8 11z" fill="'+c+'"/><circle cx="28" cy="8" r="5" fill="#8d6e63" stroke="#263238"/>',
+ special:['<circle cx="13" cy="9" r="6" fill="#8d6e63"/><circle cx="27" cy="7" r="5" fill="#a1887f"/><circle cx="20" cy="17" r="6" fill="#6d4c41"/><path d="M8 27h24" stroke="#263238" stroke-width="3"/>',
+ '<path d="M6 26L30 6M24 6h7v7M12 20l-4 6M20 14l-4 6" stroke="'+c+'" stroke-width="3" fill="none"/>',
+ '<path d="M4 24c8-12 24-12 32 0-8 3-24 3-32 0z" fill="#ffb300"/><circle cx="20" cy="11" r="6" fill="#ffecb3" stroke="#ef6c00"/>',
+ '<path d="M8 27L18 6M16 27L24 6M24 27L30 8" stroke="'+c+'" stroke-width="3"/><path d="M18 6l-4 1 3 3zM24 6l-4 1 3 3zM30 8l-4 0 3 3z" fill="#263238"/>',
+ '<circle cx="12" cy="22" r="7" fill="#263238"/><rect x="17" y="15" width="17" height="6" rx="3" fill="'+c+'"/><circle cx="29" cy="9" r="4" fill="#ffb300"/>',
+ '<path d="M4 20l14-8 18-3-10 7 4 6-9-3-8 6 1-7z" fill="'+c+'"/><path d="M10 27h22" stroke="#ffb300" stroke-width="3"/>',
+ '<path d="M20 3v18M12 27h16" stroke="#00e5ff" stroke-width="4"/><circle cx="20" cy="24" r="6" fill="#b39ddb"/>'][eraI]};
+ return '<span class="btnIcon svgIcon"><svg viewBox="0 0 40 32" aria-hidden="true">'+paths[kind]+'</svg></span>';
+}
 function evoHud(){
  if(!evo)return;
  const p=evo.player,e=evo.enemy,era=EVO_ERAS[p.era];
@@ -909,10 +931,10 @@ function evoHud(){
   b.style.background='linear-gradient('+era.accent+',#263238)';
  }
  const tc=evoTurretCost(p);
- $('evoTurret').innerHTML='<span class="btnIcon baseIcon" style="'+basePos(p.era)+'"></span><span class="btnLabel">'+era.turret+' ('+p.turrets.length+'/3)<small>'+(!p.turrets.some(t=>!t)?'maximum':tc+' or')+'</small></span>';
+ $('evoTurret').innerHTML=evoSvgIcon('turret',p.era)+'<span class="btnLabel">'+era.turret+' ('+p.turrets.filter(Boolean).length+'/3)<small>'+(!p.turrets.some(t=>!t)?'maximum':tc+' or')+'</small></span>';
  $('evoTurret').title=era.turret+' — '+(!p.turrets.some(t=>!t)?'maximum':tc+' or');
  $('evoTurret').disabled=evo.over||evoPaused||!p.turrets.some(t=>!t)||p.gold<tc;
- $('evoSpecial').innerHTML='<span class="btnIcon unitIcon" style="'+iconPos(p.era,2)+'"></span><span class="btnLabel">'+era.special+'<small>'+(p.specialCd>0?'prêt dans '+Math.ceil(p.specialCd)+' s':'attaque spéciale')+'</small></span>';
+ $('evoSpecial').innerHTML=evoSvgIcon('special',p.era)+'<span class="btnLabel">'+era.special+'<small>'+(p.specialCd>0?'prêt dans '+Math.ceil(p.specialCd)+' s':'attaque spéciale')+'</small></span>';
  $('evoSpecial').title=era.special;
  $('evoSpecial').disabled=evo.over||evoPaused||p.specialCd>0;
  const nextEra=Math.min(6,p.era+1);
@@ -949,10 +971,10 @@ function evoBaseDraw(x,groundY,side,flip){
   evoCtx.drawImage(evoBaseSprites,side.era*256,0,256,256,-bw2/2,-bh2,bw2,bh2);
  }
  // Tourelles intégrées au sommet de la base unique, sans plateforme rapportée.
- const deckY=-h*1.02,deckX=-w*.42,deckW=w*.96;
+ const deckY=-h*.80,deckX=-w*.40,deckW=w*.88;
  for(let i=0;i<3;i++){
   const tx=deckX+deckW*(.18+i*.32),t=side.turrets[i];
-  evoCtx.fillStyle='rgba(255,255,255,.28)';evoCtx.beginPath();evoCtx.ellipse(tx,deckY+2,17,5,0,0,7);evoCtx.fill();
+  evoCtx.fillStyle=t?'rgba(255,213,79,.35)':'rgba(0,0,0,.38)';evoCtx.strokeStyle='rgba(255,243,214,.9)';evoCtx.lineWidth=1.5;evoCtx.beginPath();evoCtx.ellipse(tx,deckY+2,16,5,0,0,7);evoCtx.fill();evoCtx.stroke();
   if(!t)continue;
   const te=EVO_ERAS[t.era];evoCtx.save();evoCtx.translate(tx,deckY+1);
   rr(-13,-10,26,11,3);shape('#5d4037'); // socle collé à la plateforme
