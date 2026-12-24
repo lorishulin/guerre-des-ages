@@ -916,53 +916,13 @@ function evoBaseDraw(x,groundY,side,flip){
  const shape=(fill,stroke=ink)=>{evoCtx.fillStyle=fill;evoCtx.fill();evoCtx.strokeStyle=stroke;evoCtx.lineWidth=line;evoCtx.lineJoin='round';evoCtx.stroke();};
  evoCtx.save();evoCtx.translate(x,groundY);if(flip)evoCtx.scale(-1,1);
  evoCtx.fillStyle='rgba(0,0,0,.24)';evoCtx.beginPath();evoCtx.ellipse(0,5,w*.62,9,0,0,7);evoCtx.fill();
- // Base cartoon plate, dessinée dans le même style pour les 7 ères.
- if(side.era===0){ // grotte
-  poly([[-w*.58,0],[-w*.5,-h*.55],[-w*.18,-h*.92],[w*.28,-h*.98],[w*.58,-h*.45],[w*.62,0]]);shape('#8d6e63');
-  poly([[-w*.42,-h*.35],[-w*.15,-h*.72],[w*.18,-h*.76],[w*.4,-h*.38]]);shape('#a1887f',ink);
-  evoCtx.fillStyle='#2b1b12';evoCtx.beginPath();evoCtx.ellipse(w*.08,-h*.28,w*.2,h*.28,0,Math.PI,0);evoCtx.fillRect(-w*.12,-h*.28,w*.4,h*.28);evoCtx.fill();
- }else if(side.era===1){ // temple spartiate
-  rr(-w*.58,-h*.72,w*1.16,h*.72,4);shape('#e8e0cf');
-  for(let i=0;i<4;i++){rr(-w*.48+i*w*.28,-h*.66,w*.13,h*.58,3);shape('#fff8e7');}
-  poly([[-w*.68,-h*.72],[0,-h*1.02],[w*.68,-h*.72]]);shape('#b71c1c');
-  rr(-w*.62,-h*.14,w*1.24,h*.14,3);shape('#cbbfa5');
- }else if(side.era===2){ // pyramide
-  poly([[-w*.66,0],[-w*.08,-h],[w*.66,0]]);shape('#e3bd72');
-  poly([[-w*.08,-h],[w*.66,0],[w*.05,0]]);shape('#c99b4a');
-  evoCtx.strokeStyle='rgba(90,60,20,.35)';evoCtx.lineWidth=2;for(let i=1;i<5;i++){evoCtx.beginPath();evoCtx.moveTo(-w*.66+i*w*.13,-i*h*.16);evoCtx.lineTo(w*.66-i*w*.1,-i*h*.16);evoCtx.stroke();}
-  rr(w*.18,-h*.34,w*.3,h*.34,3);shape('#8d6e35');evoCtx.fillStyle='#3e2723';evoCtx.fillRect(w*.27,-h*.25,w*.12,h*.25);
- }else if(side.era===3){ // château
-  rr(-w*.5,-h*.78,w,h*.78,5);shape('#b8b0a1');
-  rr(-w*.68,-h*.62,w*.34,h*.62,5);shape('#a79d8d');rr(w*.34,-h*.62,w*.34,h*.62,5);shape('#a79d8d');
-  for(let i=0;i<5;i++){evoCtx.fillStyle='#9a9182';evoCtx.fillRect(-w*.5+i*w*.21,-h*.9,w*.13,h*.14);}
-  poly([[-w*.72,-h*.62],[-w*.51,-h*.92],[-w*.3,-h*.62]]);shape('#8e3b32');
-  poly([[w*.3,-h*.62],[w*.51,-h*.92],[w*.72,-h*.62]]);shape('#8e3b32');
-  evoCtx.fillStyle='#37474f';evoCtx.beginPath();evoCtx.arc(w*.05,-h*.3,w*.17,Math.PI,0);evoCtx.fillRect(-w*.12,-h*.3,w*.34,h*.3);evoCtx.fill();
-  evoCtx.fillStyle='#ffe082';evoCtx.fillRect(-w*.38,-h*.62,w*.13,h*.16);evoCtx.fillRect(w*.28,-h*.62,w*.13,h*.16);
- }else if(side.era===4){ // forteresse renaissance
-  rr(-w*.58,-h*.7,w*1.16,h*.7,6);shape('#a1887f');
-  rr(-w*.38,-h*.96,w*.76,h*.34,8);shape('#8d6e63');
-  evoCtx.beginPath();evoCtx.arc(0,-h*.96,w*.38,Math.PI,0);shape('#546e7a');
-  evoCtx.fillStyle='#263238';evoCtx.fillRect(-w*.1,-h*.42,w*.2,h*.42);
-  evoCtx.fillStyle='#ffecb3';[-.42,-.18,.18,.42].forEach(q=>evoCtx.fillRect(q*w-4,-h*.58,8,12));
- }else if(side.era===5){ // bunker moderne
-  poly([[-w*.62,0],[-w*.55,-h*.62],[-w*.25,-h*.82],[w*.42,-h*.82],[w*.62,-h*.45],[w*.62,0]]);shape('#78909c');
-  rr(-w*.42,-h*.66,w*.72,h*.18,4);shape('#37474f');evoCtx.fillStyle='#b0bec5';evoCtx.fillRect(-w*.34,-h*.6,w*.56,5);
-  rr(w*.08,-h*.38,w*.34,h*.38,4);shape('#546e7a');evoCtx.fillStyle='#263238';evoCtx.fillRect(w*.18,-h*.3,w*.14,h*.3);
- }else{ // tour robot, sans néon
-  poly([[-w*.5,0],[-w*.38,-h*.78],[-w*.12,-h],[w*.34,-h*.9],[w*.55,-h*.35],[w*.55,0]]);shape('#607d8b');
-  rr(-w*.28,-h*.82,w*.62,h*.2,8);shape('#455a64');evoCtx.fillStyle='#cfd8dc';evoCtx.beginPath();evoCtx.arc(w*.03,-h*.72,w*.09,0,7);evoCtx.fill();
-  rr(-w*.05,-h*.42,w*.34,h*.42,5);shape('#37474f');evoCtx.fillStyle='#90a4ae';evoCtx.fillRect(w*.04,-h*.34,w*.16,6);
- }
+ // Une seule base : le sprite d'ère, sans forme dessinée dessous.
  if(evoBaseSprites.complete&&evoBaseSprites.naturalWidth){
-  const bw2=w*1.55,bh2=h*1.08;
+  const bw2=w*1.72,bh2=h*1.18;
   evoCtx.drawImage(evoBaseSprites,side.era*256,0,256,256,-bw2/2,-bh2,bw2,bh2);
  }
- // Plateforme avant intégrée : les tourelles sont posées dessus, jamais flottantes.
- const deckY=-h*.86,deckX=-w*.42,deckW=w*.96;
- evoCtx.fillStyle='rgba(0,0,0,.18)';evoCtx.beginPath();evoCtx.ellipse(deckX+deckW/2,deckY+13,deckW*.52,7,0,0,7);evoCtx.fill();
- rr(deckX,deckY,deckW,13,5);shape('#6d4c41');
- evoCtx.fillStyle='#4e342e';evoCtx.fillRect(deckX+5,deckY+13,8,12);evoCtx.fillRect(deckX+deckW-13,deckY+13,8,12);
+ // Tourelles intégrées au sommet de la base unique, sans plateforme rapportée.
+ const deckY=-h*1.02,deckX=-w*.42,deckW=w*.96;
  for(let i=0;i<3;i++){
   const tx=deckX+deckW*(.18+i*.32),t=side.turrets[i];
   evoCtx.fillStyle='rgba(255,255,255,.28)';evoCtx.beginPath();evoCtx.ellipse(tx,deckY+2,17,5,0,0,7);evoCtx.fill();
