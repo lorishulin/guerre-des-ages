@@ -221,6 +221,12 @@ body{background:var(--navy);font-family:system-ui,-apple-system,"Segoe UI",Arial
 #evoControls button:not(:disabled):hover{filter:brightness(1.12)}
 #evoHud{background:linear-gradient(#37474f,#102027);border-bottom:2px solid #d7b26a}
 #evoHud .pill{background:#fff3d6;color:#3d2110;border-color:#d7b26a}
+#evoUpgrades{display:none;position:absolute;inset:8px;z-index:8;background:rgba(24,14,6,.94);border:3px solid #d7b26a;border-radius:16px;padding:10px;color:#fff;overflow:auto}
+#evoUpgrades.on{display:block}#evoUpgrades h2{margin:0 0 8px;text-align:center;font-size:20px}
+.upGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.upCard{background:linear-gradient(#6d4c41,#3e2723);border:2px solid #d7b26a;border-radius:12px;padding:8px;text-align:center}
+.upCard button,.slotRow button{background:#ffd34d;color:#3d2110;border:0;border-radius:9px;padding:7px 9px;font-weight:900;cursor:pointer}.upCard button:disabled,.slotRow button:disabled{opacity:.45}
+.slotRow{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}.slotBox{background:#263238;border:2px dashed #d7b26a;border-radius:12px;padding:8px;min-width:150px;text-align:center}
+@media(max-width:760px){.upGrid{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
 <div id="wrap">
 <div id="hud"><button id="tdMenu" type="button">Menu</button><span class="pill">Base <span id="lives">20</span></span><span class="pill">Pièces <span id="coins">260</span></span><span class="pill">Niveau <span id="level">1</span> · Vague <span id="wave">0</span>/8</span><span style="flex:1"></span><button id="freeze" title="Gel">Gel</button><button id="meteor" title="Météore">Météore</button><button id="repair" title="Réparer">Réparer</button><button id="sound" title="Son">Son</button><button id="pause" aria-label="Pause">Pause</button><button id="speed">×1</button><button id="start">VAGUE</button></div>
@@ -288,14 +294,14 @@ body{background:var(--navy);font-family:system-ui,-apple-system,"Segoe UI",Arial
 <span class="pill">Or <span id="evoGold">0</span></span>
 <span class="pill">XP <span id="evoXp">0</span></span>
 <span class="pill" id="evoEra">Âge de pierre</span>
-<span class="pill">Ennemi <span id="evoEnemyEra">Âge de pierre</span></span>
+<span class="pill">Ennemi <span id="evoEnemyEra">Âge de pierre</span></span><span class="pill">Unités <span id="evoPop">0/10</span></span><span class="pill">Base <span id="evoBaseHp">650</span></span>
 <span style="flex:1"></span>
 <button id="evoSound" type="button">Son</button>
 <button id="evoPause" type="button">Pause</button>
 <button id="evoSpeed" type="button">×1</button>
 <button id="evoMenu" type="button">Menu</button>
 </div>
-<div id="evoStage"><canvas id="evoCanvas"></canvas><div id="evoMsg"></div>
+<div id="evoStage"><canvas id="evoCanvas"></canvas><div id="evoMsg"></div><div id="evoUpgrades" aria-label="Améliorations"></div>
 <div id="evoEnd"><div id="evoEndBox"><h2 id="evoEndTitle">Victoire !</h2><p id="evoEndText"></p><button id="evoAgain" type="button">Rejouer</button><button id="evoEndMenu" type="button">Menu</button></div></div>
 </div>
 <div id="evoControls">
@@ -304,7 +310,7 @@ body{background:var(--navy);font-family:system-ui,-apple-system,"Segoe UI",Arial
 <button id="evoUnit2" type="button"></button>
 <button id="evoTurret" type="button"></button>
 <button id="evoSpecial" type="button"></button>
-<button id="evoEvolve" type="button"></button>
+<button id="evoEvolve" type="button"></button><button id="evoUpBtn" type="button"></button>
 </div>
 </div>
 <script>
@@ -746,24 +752,29 @@ const EVO_ROLE=[
 {hp:65,dmg:20,range:13,speed:4.7,rate:1.15,xp:16},
 {hp:330,dmg:42,range:2.8,speed:3.1,rate:1.35,xp:42}];
 function evoScale(era){return Math.pow(2.0,era);}
-function evoSide(){return{era:0,gold:180,xp:0,baseHp:650,baseMax:650,turrets:[],specialCd:0,spawnCd:0,aiT:1.2,turretT:8};}
+function evoSide(){return{era:0,gold:180,xp:0,baseHp:650,baseMax:650,turrets:[null,null,null],specialCd:0,spawnCd:0,aiT:1.2,turretT:8,up:{unit:0,turret:0,special:0,base:0}};}
+const EVO_UP={unit:{label:'Unités',desc:'+12% vie et dégâts'},turret:{label:'Tourelles',desc:'+20% dégâts'},special:{label:'Spécial',desc:'+25% dégâts, recharge -2 s'},base:{label:'Base',desc:'+15% vie max et réparation'}};
+function evoUpCost(side,k){return Math.round(60*Math.pow(1.8,side.up[k])*Math.pow(1.55,side.era));}
+function evoUpgrade(st,who,k){const side=st[who];if(st.over||!EVO_UP[k]||side.up[k]>=5)return false;const c=evoUpCost(side,k);if(side.xp<c)return false;side.xp-=c;side.up[k]++;if(k==='base'){const add=Math.round(side.baseMax*.15);side.baseMax+=add;side.baseHp=Math.min(side.baseMax,side.baseHp+add);}st.events.push({type:'upgrade',who,kind:k,lvl:side.up[k]});return true;}
 function evoCreate(){const st={time:0,over:false,winner:null,player:evoSide(),enemy:evoSide(),units:[],shots:[],parts:[],nextId:1,events:[]};st.player.gold=250;st.enemy.gold=250;return st;}
 function evoUnitCost(era,role){return EVO_ERAS[era].units[role][1];}
-function evoTurretCost(side){return Math.round((120+side.turrets.length*90)*Math.pow(1.9,side.era));}
+function evoTurretCost(side,slot){const n=side.turrets.filter(Boolean).length;return Math.round((120+n*90)*Math.pow(1.9,side.era));}
 function evoSpawn(st,who,role,free){
  const side=st[who],cost=evoUnitCost(side.era,role);
- if(st.over||side.spawnCd>0||(!free&&side.gold<cost))return null;
+ if(st.over||side.spawnCd>0||st.units.filter(u=>u.who===who&&u.hp>0).length>=10||(!free&&side.gold<cost))return null;
  side.spawnCd=.32;
  if(!free)side.gold-=cost;
  const r=EVO_ROLE[role],sc=evoScale(side.era),dir=who==='player'?1:-1;
- const u={id:st.nextId++,who,role,era:side.era,x:who==='player'?11:89,hp:r.hp*sc,maxhp:r.hp*sc,dmg:r.dmg*1.3*sc*Math.min(5,1+Math.max(0,st.time-210)/95),range:r.range,speed:r.speed,rate:r.rate,cool:Math.random()*.25,flash:0,wob:Math.random()*6,dir};
+ const u={id:st.nextId++,who,role,era:side.era,x:who==='player'?11:89,hp:r.hp*sc*(1+.12*side.up.unit),maxhp:r.hp*sc*(1+.12*side.up.unit),dmg:r.dmg*1.3*sc*(1+.12*side.up.unit)*Math.min(5,1+Math.max(0,st.time-210)/95),range:r.range,speed:r.speed,rate:r.rate,cool:Math.random()*.25,flash:0,wob:Math.random()*6,dir};
  st.units.push(u);return u;
 }
-function evoBuyTurret(st,who){
- const side=st[who],cost=evoTurretCost(side);
- if(st.over||side.gold<cost||side.turrets.length>=3)return false;
- side.gold-=cost;side.turrets.push({era:side.era,lvl:1,cool:0});return true;
+function evoBuyTurret(st,who,slot){
+ const side=st[who];if(slot===undefined)slot=side.turrets.findIndex(t=>!t);
+ const cost=evoTurretCost(side,slot);
+ if(st.over||slot<0||slot>2||side.turrets[slot]||side.gold<cost)return false;
+ side.gold-=cost;side.turrets[slot]={era:side.era,lvl:1,cool:0,cost};return true;
 }
+function evoSellTurret(st,who,slot){const side=st[who],t=side.turrets[slot];if(st.over||!t)return false;side.gold+=Math.round((t.cost||evoTurretCost(side,slot))*.5);side.turrets[slot]=null;return true;}
 function evoEvolve(st,who){
  const side=st[who];
  if(st.over||side.era>=6||side.xp<EVO_XP[side.era])return false;
@@ -774,8 +785,8 @@ function evoEvolve(st,who){
 function evoSpecial(st,who){
  const side=st[who],foe=who==='player'?'enemy':'player';
  if(st.over||side.specialCd>0)return false;
- side.specialCd=35;
- const dmg=95*evoScale(side.era);
+ side.specialCd=Math.max(15,35-2*side.up.special);
+ const dmg=95*evoScale(side.era)*(1+.25*side.up.special);
  for(const u of st.units)if(u.who===foe){u.hp-=dmg;u.flash=1;}
  st.events.push({type:'special',who,era:side.era});return true;
 }
@@ -803,16 +814,16 @@ function evoStep(st,dt){
    evoSpawn(st,'enemy',affordable.includes(role)?role:affordable[affordable.length-1]);
   }
  }
- if(ai.turretT<=0){ai.turretT=16*EVO_DIFF[evoDifficulty].turret;if(ai.turrets.length<3&&ai.gold>evoTurretCost(ai)*1.7)evoBuyTurret(st,'enemy');}
+ if(ai.turretT<=0){ai.turretT=16*EVO_DIFF[evoDifficulty].turret;if(ai.turrets.some(t=>!t)&&ai.gold>evoTurretCost(ai)*1.7)evoBuyTurret(st,'enemy');const uk=['unit','turret','special','base'].find(k=>ai.up[k]<5&&ai.xp>evoUpCost(ai,k)*1.6);if(uk)evoUpgrade(st,'enemy',uk);}
  if(ai.specialCd<=0&&st.units.filter(u=>u.who==='player').length>=EVO_DIFF[evoDifficulty].special)evoSpecial(st,'enemy');
  // Tourelles des deux bases.
  for(const who of['player','enemy']){
   const side=st[who],foe=who==='player'?'enemy':'player',bx=who==='player'?7:93;
   side.turrets.forEach((t,i)=>{
-   t.cool-=dt;if(t.cool>0)return;
+   if(!t)return;t.cool-=dt;if(t.cool>0)return;
    let target=null,bd=1e9;
    for(const u of st.units)if(u.who===foe&&u.hp>0){const d=Math.abs(u.x-bx);if(d<30&&d<bd){bd=d;target=u;}}
-   if(target){t.cool=1.05;const dmg=24*evoScale(t.era);target.hp-=dmg;target.flash=1;st.shots.push({x:bx,y:18+i*13,tx:target.x,ty:8,life:.16,color:who==='player'?'#ffe082':'#ff8a80'});}
+   if(target){t.cool=1.05;const dmg=24*evoScale(t.era)*(1+.2*side.up.turret);target.hp-=dmg;target.flash=1;st.shots.push({x:bx,y:18+i*13,tx:target.x,ty:8,life:.16,color:who==='player'?'#ffe082':'#ff8a80'});}
   });
  }
  // Unités : avancer, bloquer au contact, tirer/frapper, attaquer la base.
@@ -853,7 +864,7 @@ function evoStep(st,dt){
  st.parts=st.parts.filter(p=>p.life>0);
  return st;
 }
-const EVO_CORE={ERAS:EVO_ERAS,XP:EVO_XP,create:evoCreate,spawn:evoSpawn,buyTurret:evoBuyTurret,evolve:evoEvolve,special:evoSpecial,step:evoStep,unitCost:evoUnitCost,turretCost:evoTurretCost};
+const EVO_CORE={ERAS:EVO_ERAS,XP:EVO_XP,create:evoCreate,spawn:evoSpawn,buyTurret:evoBuyTurret,sellTurret:evoSellTurret,upgrade:evoUpgrade,upCost:evoUpCost,UP:EVO_UP,evolve:evoEvolve,special:evoSpecial,step:evoStep,unitCost:evoUnitCost,turretCost:evoTurretCost};
 if(typeof window!=='undefined')window.EVO_CORE=EVO_CORE;
 /*EVO_CORE_END*/
 
@@ -886,7 +897,7 @@ function evoHud(){
  $('evoGold').textContent=Math.floor(p.gold);
  $('evoXp').textContent=Math.floor(p.xp)+(p.era<6?' / '+EVO_XP[p.era]:'');
  $('evoEra').textContent=era.name;
- $('evoEnemyEra').textContent=EVO_ERAS[e.era].short;
+ $('evoEnemyEra').textContent=EVO_ERAS[e.era].short;$('evoPop').textContent=evo.units.filter(u=>u.who==='player'&&u.hp>0).length+'/10';$('evoBaseHp').textContent=Math.ceil(p.baseHp)+' / '+p.baseMax;
  $('evoSound').textContent=soundOn?'Son oui':'Son non';
  const iconPos=(eraI,role)=>'background-position:'+(eraI/6*100)+'% '+(role/2*100)+'%';
  const basePos=eraI=>'background-position:'+(eraI/6*100)+'% 50%';
@@ -898,9 +909,9 @@ function evoHud(){
   b.style.background='linear-gradient('+era.accent+',#263238)';
  }
  const tc=evoTurretCost(p);
- $('evoTurret').innerHTML='<span class="btnIcon baseIcon" style="'+basePos(p.era)+'"></span><span class="btnLabel">'+era.turret+' ('+p.turrets.length+'/3)<small>'+(p.turrets.length>=3?'maximum':tc+' or')+'</small></span>';
- $('evoTurret').title=era.turret+' — '+(p.turrets.length>=3?'maximum':tc+' or');
- $('evoTurret').disabled=evo.over||evoPaused||p.turrets.length>=3||p.gold<tc;
+ $('evoTurret').innerHTML='<span class="btnIcon baseIcon" style="'+basePos(p.era)+'"></span><span class="btnLabel">'+era.turret+' ('+p.turrets.length+'/3)<small>'+(!p.turrets.some(t=>!t)?'maximum':tc+' or')+'</small></span>';
+ $('evoTurret').title=era.turret+' — '+(!p.turrets.some(t=>!t)?'maximum':tc+' or');
+ $('evoTurret').disabled=evo.over||evoPaused||!p.turrets.some(t=>!t)||p.gold<tc;
  $('evoSpecial').innerHTML='<span class="btnIcon unitIcon" style="'+iconPos(p.era,2)+'"></span><span class="btnLabel">'+era.special+'<small>'+(p.specialCd>0?'prêt dans '+Math.ceil(p.specialCd)+' s':'attaque spéciale')+'</small></span>';
  $('evoSpecial').title=era.special;
  $('evoSpecial').disabled=evo.over||evoPaused||p.specialCd>0;
@@ -908,6 +919,21 @@ function evoHud(){
  $('evoEvolve').innerHTML='<span class="btnIcon baseIcon" style="'+basePos(nextEra)+'"></span><span class="btnLabel">'+(p.era<6?'Évoluer : '+EVO_ERAS[nextEra].name:'Ère maximum')+'<small>'+(p.era<6?Math.floor(p.xp)+' / '+EVO_XP[p.era]+' XP':'robots futuristes')+'</small></span>';
  $('evoEvolve').title=p.era<6?'Évoluer : '+EVO_ERAS[nextEra].name:'Ère maximum';
  $('evoEvolve').disabled=evo.over||evoPaused||p.era>=6||p.xp<EVO_XP[p.era];
+ $('evoUpBtn').innerHTML='<span class="btnLabel">Améliorations<small>'+Math.floor(p.xp)+' XP</small></span>';$('evoUpBtn').disabled=evo.over;
+ if($('evoUpgrades').classList.contains('on'))evoRenderUpgrades();
+}
+function evoRenderUpgrades(){
+ const p=evo.player;let h='<h2>Améliorations — '+Math.floor(p.xp)+' XP</h2><div class="upGrid">';
+ for(const k of['unit','turret','special','base']){const lvl=p.up[k],c=lvl>=5?null:evoUpCost(p,k);
+  h+='<div class="upCard"><b>'+EVO_UP[k].label+'</b><div>Niveau '+lvl+'/5</div><small>'+EVO_UP[k].desc+'</small><br><button data-up="'+k+'" '+(c===null||p.xp<c?'disabled':'')+'>'+(c===null?'Maximum':'Améliorer · '+c+' XP')+'</button></div>';}
+ h+='</div><div class="slotRow">';
+ p.turrets.forEach((t,i)=>{h+='<div class="slotBox"><b>Emplacement '+(i+1)+'</b><br>'+(t?EVO_ERAS[t.era].turret+'<br><button data-sell="'+i+'">Vendre +'+Math.round((t.cost||0)*.5)+' or</button>':'Vide<br><button data-buy="'+i+'" '+(p.gold<evoTurretCost(p,i)?'disabled':'')+'>Acheter · '+evoTurretCost(p,i)+' or</button>')+'</div>';});
+ h+='</div><div class="slotRow"><button id="evoUpClose">Fermer</button></div>';
+ $('evoUpgrades').innerHTML=h;
+ $('evoUpClose').onclick=()=>$('evoUpgrades').classList.remove('on');
+ document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{if(multiMode)multiAction('upgrade',b.dataset.up);else if(evoUpgrade(evo,'player',b.dataset.up)){beep(760,.15,'triangle');evoHud();}});
+ document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const i=+b.dataset.buy;if(multiMode)multiAction('turret',i);else if(evoBuyTurret(evo,'player',i))evoHud();});
+ document.querySelectorAll('[data-sell]').forEach(b=>b.onclick=()=>{const i=+b.dataset.sell;if(multiMode)multiAction('sellTurret',i);else if(evoSellTurret(evo,'player',i))evoHud();});
 }
 function evoBaseDraw(x,groundY,side,flip){
  const era=EVO_ERAS[side.era],w=Math.min(112,Math.max(78,evoW*.115)),h=Math.min(158,Math.max(104,groundY*.72));
@@ -1086,6 +1112,7 @@ $('evoEvolve').onclick=()=>{if(multiMode){multiAction('evolve');return;}if(evo&&
 $('evoPause').onclick=()=>{evoPaused=!evoPaused;$('evoPause').textContent=evoPaused?'Reprendre':'Pause';evoHud();};
 $('evoSpeed').onclick=()=>{evoSpeed=evoSpeed>=3?1:evoSpeed+1;$('evoSpeed').textContent='×'+evoSpeed;};
 $('evoSound').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('cr_sound',soundOn?'1':'0');}catch(e){}evoHud();if(soundOn)beep(660,.12);};
+$('evoUpBtn').onclick=()=>{$('evoUpgrades').classList.toggle('on');evoRenderUpgrades();};
 $('evoMenu').onclick=evoStopToMenu;
 $('evoEndMenu').onclick=evoStopToMenu;
 $('evoAgain').onclick=()=>{try{adClear();}catch(e){}if(multiMode){evoStopToMenu();startMultiplayer();}else evoStart();};
