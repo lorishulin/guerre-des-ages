@@ -183,7 +183,7 @@ body{background:var(--navy);font-family:system-ui,-apple-system,"Segoe UI",Arial
 #evoStage{order:3}
 #evoControls button{border-radius:12px}
 @media(orientation:landscape) and (max-height:430px){#evoControls{min-height:60px}}
-#adLoading{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;gap:14px;background:rgba(5,12,28,.72);color:#fff;font-weight:900}.adSpinner{width:42px;height:42px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:#ffd34d;animation:adSpin .8s linear infinite}@keyframes adSpin{to{transform:rotate(360deg)}}
+#adLoading{position:fixed;inset:0;z-index:9999;pointer-events:none;display:none;align-items:center;justify-content:center;gap:14px;background:rgba(5,12,28,.72);color:#fff;font-weight:900}.adSpinner{width:42px;height:42px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:#ffd34d;animation:adSpin .8s linear infinite}@keyframes adSpin{to{transform:rotate(360deg)}}
 /* Correction captures 23/12 : panneau modes fermé au départ, aucun titre doublé/logo coupé */
 #modePanel{display:none;flex-direction:column;align-items:center;gap:7px}
 #modePanel.on{display:flex}
@@ -877,6 +877,7 @@ function evoStart(){
  evoMsg('Envoie des unités, gagne de l’XP et évolue avant l’ennemi !');
 }
 function evoStopToMenu(){
+ try{adClear();}catch(e){}
  multiMode=false;if(multiPollTimer)clearInterval(multiPollTimer);multiPollTimer=null;evoRunning=false;$('evo').classList.remove('on');showMenu('GUERRE DES ÂGES');saveInfo();
 }
 function evoHud(){
@@ -1087,7 +1088,7 @@ $('evoSpeed').onclick=()=>{evoSpeed=evoSpeed>=3?1:evoSpeed+1;$('evoSpeed').textC
 $('evoSound').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('cr_sound',soundOn?'1':'0');}catch(e){}evoHud();if(soundOn)beep(660,.12);};
 $('evoMenu').onclick=evoStopToMenu;
 $('evoEndMenu').onclick=evoStopToMenu;
-$('evoAgain').onclick=()=>{if(multiMode){evoStopToMenu();startMultiplayer();}else evoStart();};
+$('evoAgain').onclick=()=>{try{adClear();}catch(e){}if(multiMode){evoStopToMenu();startMultiplayer();}else evoStart();};
 requestAnimationFrame(evoFrame);
 
 
@@ -1171,25 +1172,32 @@ async function startMultiplayer(){
 $('multiplayer').onclick=startMultiplayer;
 
 /* --- Publicité Guerre des Âges ---
-   Aucune gemme, aucune pub récompensée. Interstitielle rare seulement :
-   après 3 fins de partie, 5 min minimum, jamais pendant les 2 premières.
-   Chargement HTML visible pendant l’attente Kodular.
+   Aucune gemme, aucune pub récompensée. Interstitielle TRÈS rare seulement :
+   1 fin de partie sur 5, 15 min minimum entre deux, jamais pendant les 4 premières.
+   Le loading ne bloque jamais les clics (pointer-events:none) et un timeout
+   de sécurité de 8 s débloque toujours, même si Kodular ne rappelle pas.
+   Web sans bridge : aucun loading, aucune pub.
    Bridge : guerre_interstitial ; callbacks guerreAdClosed()/guerreAdFailed(). */
-let adPending=null,adEnds=0,lastInterstitial=0;
+let adPending=null,adEnds=0,lastInterstitial=0,adTimer=null;
 try{adEnds=+(localStorage.getItem('cr_ad_ends')||0);lastInterstitial=+(localStorage.getItem('cr_ad_last')||0);}catch(e){}
 function adToast(t){const e=$('adToast');if(!e)return;e.textContent=t;e.style.display='block';clearTimeout(adToast._t);adToast._t=setTimeout(()=>e.style.display='none',3500);}
 function adLoading(on){let e=$('adLoading');if(!e){e=document.createElement('div');e.id='adLoading';e.innerHTML='<div class="adSpinner"></div><span>Chargement de la publicité…</span>';document.body.appendChild(e);}e.style.display=on?'flex':'none';}
-function adBridge(cmd){try{if(window.AppInventor&&AppInventor.setWebViewString){AppInventor.setWebViewString(cmd);return true;}}catch(e){}return false;}
-window.guerreAdFailed=function(){if(!adPending)return;adPending=null;adLoading(false);};
-window.guerreAdClosed=function(){if(adPending==='interstitial'){adPending=null;adLoading(false);}};
+function adHasBridge(){try{return !!(window.AppInventor&&AppInventor.setWebViewString);}catch(e){return false;}}
+function adBridge(cmd){try{if(adHasBridge()){AppInventor.setWebViewString(cmd);return true;}}catch(e){}return false;}
+function adClear(){adPending=null;if(adTimer){clearTimeout(adTimer);adTimer=null;}adLoading(false);}
+window.guerreAdFailed=function(){adClear();};
+window.guerreAdClosed=function(){adClear();};
 function maybeInterstitial(source){
  adEnds++;try{localStorage.setItem('cr_ad_ends',adEnds);}catch(e){}
  const now=Date.now();
- if(adPending||adEnds<=2||adEnds%3!==0||now-lastInterstitial<5*60*1000)return false;
- adLoading(true);
- if(!adBridge('guerre_interstitial')){adLoading(false);return false;}
+ if(adPending||adEnds<=4||adEnds%5!==0||now-lastInterstitial<15*60*1000)return false;
+ if(!adHasBridge())return false;
+ /* Pending AVANT l’envoi : un échec immédiat de Kodular ne peut plus
+    arriver avant l’attente et laisser le loading coincé. */
  adPending='interstitial';lastInterstitial=now;try{localStorage.setItem('cr_ad_last',now);}catch(e){}
- setTimeout(()=>{if(adPending==='interstitial'){adPending=null;adLoading(false);}},45000);
+ adTimer=setTimeout(adClear,8000);
+ adLoading(true);
+ if(!adBridge('guerre_interstitial')){adClear();return false;}
  return true;
 }
 
