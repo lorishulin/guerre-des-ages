@@ -236,6 +236,14 @@ body{background:var(--navy);font-family:system-ui,-apple-system,"Segoe UI",Arial
 #evoHud .pill{padding:2px 8px;font-size:11px}
 #evoHud button{padding:3px 9px;font-size:11px}
 @media(orientation:landscape) and (max-height:560px){#evoControls{min-height:60px}#evoControls button .btnIcon{height:30px;flex-basis:30px}#evoControls button .btnLabel{font-size:9px}#evoControls button small{font-size:8px}}
+
+/* AoW2-like single top bar 2026-12-25 */
+#evoHud{order:1;min-height:28px;background:linear-gradient(#3e2723,#1b0f08);border-bottom:2px solid #d7b26a}
+#evoControls{order:2;min-height:62px}
+#evoStage{order:3}
+#evoHud .pill:first-child{background:#ffd34d;font-size:13px}
+#evoHud .pill:nth-child(2){background:#b39ddb;font-size:13px}
+@media(orientation:landscape) and (max-height:560px){#evoControls{min-height:56px}#evoHud{min-height:26px}}
 </style></head><body>
 <div id="wrap">
 <div id="hud"><button id="tdMenu" type="button">Menu</button><span class="pill">Base <span id="lives">20</span></span><span class="pill">Pièces <span id="coins">260</span></span><span class="pill">Niveau <span id="level">1</span> · Vague <span id="wave">0</span>/8</span><span style="flex:1"></span><button id="freeze" title="Gel">Gel</button><button id="meteor" title="Météore">Météore</button><button id="repair" title="Réparer">Réparer</button><button id="sound" title="Son">Son</button><button id="pause" aria-label="Pause">Pause</button><button id="speed">×1</button><button id="start">VAGUE</button></div>
