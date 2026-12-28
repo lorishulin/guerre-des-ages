@@ -1,5 +1,11 @@
 # Guerre des Âges
 
+## Projet abandonné — réutilisable
+
+Ce projet est abandonné par Core-C Studio. Il n'est plus développé ni maintenu.
+
+Vous pouvez reprendre, modifier, recycler ou recréer ce site et son code pour vos propres projets. Le site reste en ligne pour que le code puisse servir à d'autres.
+
 Jeu Android Core-C Studio : bataille d'unités à travers 7 ères
 (Préhistorique → Spartiate → Égyptienne → Médiévale → Renaissance → Moderne → Futuriste),
 contre une IA robot (Facile / Normal / Hardcore).
